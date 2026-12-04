@@ -20,13 +20,13 @@ pipeline {
 
         stage('Unit tests') {
             steps {
-                sh 'docker build --progress=plain --target test -t ${IMAGE_NAME}-test:${BUILD_NUMBER} .'
+                sh 'docker build --target test -t ${IMAGE_NAME}-test:${BUILD_NUMBER} .'
             }
         }
 
         stage('Build image') {
             steps {
-                sh 'docker build --progress=plain --target runtime -t ${IMAGE_NAME}:${BUILD_NUMBER} .'
+                sh 'docker build --target runtime -t ${IMAGE_NAME}:${BUILD_NUMBER} .'
             }
         }
     }
