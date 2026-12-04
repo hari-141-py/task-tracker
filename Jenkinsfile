@@ -7,6 +7,11 @@ pipeline {
         timeout(time: 20, unit: 'MINUTES')
     }
 
+    triggers {
+        // Jenkins can't receive GitHub webhooks on localhost, so it checks for new commits instead
+        pollSCM('H/2 * * * *')
+    }
+
     environment {
         IMAGE_NAME = 'task-tracker'
     }
@@ -32,9 +37,6 @@ pipeline {
     }
 
     post {
-        always {
-            sh 'docker image prune -f || true'
-        }
         success {
             echo "Build ${BUILD_NUMBER} passed: image ${IMAGE_NAME}:${BUILD_NUMBER} is ready."
         }
