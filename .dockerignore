@@ -5,7 +5,6 @@ __pycache__/
 .gitignore
 .dockerignore
 Dockerfile
-test_app.py
-requirements-dev.txt
+Jenkinsfile
 venv/
 .venv/
