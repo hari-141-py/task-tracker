@@ -74,8 +74,40 @@ pipeline {
                         echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
                         docker tag ${IMAGE_NAME}:${BUILD_NUMBER} ${REGISTRY_IMAGE}:${BUILD_NUMBER}
                         docker tag ${IMAGE_NAME}:${BUILD_NUMBER} ${REGISTRY_IMAGE}:latest
-                        docker push ${REGISTRY_IMAGE}:${BUILD_NUMBER}
-                        docker push ${REGISTRY_IMAGE}:latest
+                        docker push --quiet ${REGISTRY_IMAGE}:${BUILD_NUMBER}
+                        docker push --quiet ${REGISTRY_IMAGE}:latest
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'ghcr',
+                                                  usernameVariable: 'GHCR_USER',
+                                                  passwordVariable: 'GHCR_TOKEN')]) {
+                    sh '''
+                        trap 'docker logout ghcr.io' EXIT
+                        echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+
+                        # Deploy exactly the version this build published
+                        export APP_IMAGE=${REGISTRY_IMAGE}:${BUILD_NUMBER}
+                        docker compose -p task-tracker -f docker-compose.deploy.yml pull --quiet
+                        docker compose -p task-tracker -f docker-compose.deploy.yml up -d
+
+                        # Wait for the container's own health check to report healthy
+                        for i in $(seq 1 40); do
+                            STATUS=$(docker inspect --format '{{.State.Health.Status}}' task-tracker 2>/dev/null || echo starting)
+                            echo "health: $STATUS"
+                            if [ "$STATUS" = "healthy" ]; then
+                                exit 0
+                            fi
+                            sleep 3
+                        done
+
+                        echo "App did not become healthy in time"
+                        docker logs --tail 30 task-tracker
+                        exit 1
                     '''
                 }
             }
@@ -84,7 +116,7 @@ pipeline {
 
     post {
         success {
-            echo "Build ${BUILD_NUMBER} passed: ${REGISTRY_IMAGE}:${BUILD_NUMBER} is published."
+            echo "Build ${BUILD_NUMBER} passed: ${REGISTRY_IMAGE}:${BUILD_NUMBER} is published and deployed."
         }
         failure {
             echo "Build ${BUILD_NUMBER} failed."

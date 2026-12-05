@@ -1,0 +1,9 @@
+services:
+  app:
+    image: ${APP_IMAGE}
+    container_name: task-tracker
+    # "no" so the app does not start on its own after a reboot (saves RAM on this lab machine)
+    restart: "no"
+    ports:
+      - "5000:5000"
+    mem_limit: 128m
