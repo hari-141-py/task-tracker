@@ -31,6 +31,7 @@ pipeline {
                     docker build --target test -t ${IMAGE_NAME}-test:${BUILD_NUMBER} .
                     CID=$(docker create ${IMAGE_NAME}-test:${BUILD_NUMBER})
                     docker cp "$CID:/app/coverage.xml" coverage.xml
+                    sed -i "s#<source>/app</source>#<source>$WORKSPACE</source>#" coverage.xml
                     docker rm "$CID" > /dev/null
                 '''
             }
