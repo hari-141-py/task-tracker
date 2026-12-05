@@ -12,14 +12,14 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 
-# ---- test: runs the unit tests; a failing test fails the build ----
+# ---- test: runs the unit tests and writes a coverage report; a failing test fails the build ----
 FROM base AS test
 
 COPY requirements-dev.txt .
 RUN pip install -r requirements-dev.txt
 
 COPY app.py test_app.py ./
-RUN python -m pytest -v -p no:cacheprovider
+RUN python -m pytest -v -p no:cacheprovider --cov=app --cov-report=term-missing --cov-report=xml:/app/coverage.xml
 
 
 # ---- runtime: the final image that gets deployed ----
