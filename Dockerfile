@@ -24,6 +24,7 @@ RUN python -m pytest -v -p no:cacheprovider --cov=app --cov-report=term-missing 
 
 # ---- runtime: the final image that gets deployed ----
 FROM base AS runtime
+LABEL org.opencontainers.image.source="https://github.com/hari-141-py/task-tracker"
 
 # Run as a non-root user inside the container
 RUN useradd --create-home --uid 10001 appuser

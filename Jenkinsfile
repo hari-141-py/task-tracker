@@ -14,6 +14,7 @@ pipeline {
 
     environment {
         IMAGE_NAME = 'task-tracker'
+        REGISTRY_IMAGE = 'ghcr.io/hari-141-py/task-tracker'
         // Keep the scanner's Java process small: Jenkins itself has a 1.25 GB container limit
         SONAR_SCANNER_OPTS = '-Xmx256m'
     }
@@ -61,11 +62,29 @@ pipeline {
                 sh 'docker build --target runtime -t ${IMAGE_NAME}:${BUILD_NUMBER} .'
             }
         }
+
+        stage('Push image') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'ghcr',
+                                                  usernameVariable: 'GHCR_USER',
+                                                  passwordVariable: 'GHCR_TOKEN')]) {
+                    sh '''
+                        # Always remove the registry login afterwards, even if the push fails
+                        trap 'docker logout ghcr.io' EXIT
+                        echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+                        docker tag ${IMAGE_NAME}:${BUILD_NUMBER} ${REGISTRY_IMAGE}:${BUILD_NUMBER}
+                        docker tag ${IMAGE_NAME}:${BUILD_NUMBER} ${REGISTRY_IMAGE}:latest
+                        docker push ${REGISTRY_IMAGE}:${BUILD_NUMBER}
+                        docker push ${REGISTRY_IMAGE}:latest
+                    '''
+                }
+            }
+        }
     }
 
     post {
         success {
-            echo "Build ${BUILD_NUMBER} passed: image ${IMAGE_NAME}:${BUILD_NUMBER} is ready."
+            echo "Build ${BUILD_NUMBER} passed: ${REGISTRY_IMAGE}:${BUILD_NUMBER} is published."
         }
         failure {
             echo "Build ${BUILD_NUMBER} failed."
